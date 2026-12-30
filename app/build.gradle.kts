@@ -10,4 +10,3 @@ android {
  buildTypes { release { isMinifyEnabled=false
    signingConfig=if (!System.getenv("KEYSTORE_PATH").isNullOrEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug") } }
 }
-dependencies { implementation("androidx.core:core-ktx:1.13.1") }
