@@ -1,0 +1,5 @@
+target/
+gui/target/
+app/build/
+.gradle/
+*.apk

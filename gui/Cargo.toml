@@ -1,0 +1,13 @@
+[package]
+name="vitrea-gui"
+version="1.0.0"
+edition="2021"
+description="Vitrea desktop GUI"
+license="LicenseRef-Source-Available-1.0"
+[dependencies]
+vitrea-core={path="../core"}
+eframe={version="0.38",default-features=false,features=["glow","x11","wayland","default_fonts"]}
+[profile.release]
+opt-level=3
+lto=true
+strip=true

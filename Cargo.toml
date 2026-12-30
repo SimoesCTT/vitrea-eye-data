@@ -1,0 +1,12 @@
+[package]
+name="vitrea"
+version="1.0.0"
+edition="2021"
+description="Vitrea - vendor-neutral ophthalmic eye-data viewer/converter (Rust CLI + GUI + Android). No diagnosis."
+license="LicenseRef-Source-Available-1.0"
+[dependencies]
+vitrea-core={path="core"}
+[profile.release]
+opt-level=3
+lto=true
+strip=true
