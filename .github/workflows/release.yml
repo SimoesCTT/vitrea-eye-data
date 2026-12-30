@@ -29,11 +29,16 @@ jobs:
         run: |
           cargo build --release
           cargo build --release --manifest-path gui/Cargo.toml
-          gradle assembleRelease
           ./target/release/vitrea demo /tmp/demo.dcm
           ./target/release/vitrea info /tmp/demo.dcm
           ./target/release/vitrea anonymise /tmp/demo.dcm /tmp/anon.dcm
           ./target/release/vitrea export-png /tmp/demo.dcm /tmp/demo.png
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: iris
+        run: gradle assembleRelease --stacktrace
       - name: Package
         run: |
           mkdir -p dist
