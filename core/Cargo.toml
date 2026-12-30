@@ -1,6 +1,6 @@
 [package]
 name="vitrea-core"
-version="1.0.0"
+version="1.1.0"
 edition="2021"
 description="Vitrea core - vendor-neutral ophthalmic DICOM viewer/converter"
 license="LicenseRef-Source-Available-1.0"

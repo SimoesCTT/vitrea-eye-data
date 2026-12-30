@@ -245,3 +245,65 @@ pub fn synthetic_oct(rows:usize,cols:usize)->Vec<u8>{
  write_el(&mut out,0x7FE0,0x0010,"OW",&px);
  out
 }
+
+// ---- Grok-advice hardening v1.1 ----
+pub fn sop_class_name(uid:&str)->Option<&'static str>{match uid.trim_end_matches('\0'){
+ "1.2.840.10008.5.1.4.1.1.77.1.5.1"=>Some("Ophthalmic Photography 8-bit"),
+ "1.2.840.10008.5.1.4.1.1.77.1.5.2"=>Some("Ophthalmic Photography 16-bit"),
+ "1.2.840.10008.5.1.4.1.1.77.1.5.4"=>Some("Ophthalmic Tomography (OCT)"),
+ "1.2.840.10008.5.1.4.1.1.77.1.5.5"=>Some("Ophthalmic Visual Field"),
+ "1.2.840.10008.5.1.4.1.1.78.7"=>Some("Ophthalmic Axial Measurements (biometry)"),
+ "1.2.840.10008.5.1.4.1.1.78.8"=>Some("Ophthalmic Keratometry"),
+ "1.2.840.10008.5.1.4.1.1.7"=>Some("Secondary Capture"),
+ _=>None}}
+#[derive(Debug,Clone)]
+pub struct Validation{pub errors:Vec<String>,pub warnings:Vec<String>}
+pub fn validate(d:&Dicom,strict:bool)->Validation{
+ let mut v=Validation{errors:vec![],warnings:vec![]};
+ let sop=d.text(0x0008,0x0016);
+ match sop_class_name(&sop){Some(_)=>{},None=>{
+   if strict{v.errors.push(format!("unsupported/unknown SOP Class {sop} (strict OP/OPT/VF/biometry only)"));}
+   else{v.warnings.push(format!("unknown SOP Class {sop}"));}}}
+ let lat=d.text(0x0020,0x0062);
+ if !["R","L","B",""].contains(&lat.trim()){v.warnings.push(format!("unusual ImageLaterality '{lat}' (expect R/L = OD/OS)"));}
+ if lat.trim().is_empty(){v.warnings.push("missing ImageLaterality - OD/OS unknown, do not assume".into());}
+ // spacing pitfall: never invent mm
+ let sp=d.text(0x0028,0x0030);
+ if sp.is_empty(){v.warnings.push("missing PixelSpacing - measurements in pixels only, NOT mm".into());}
+ else{let parts:Vec<f64>=sp.split('\\').filter_map(|x|x.trim().parse().ok()).collect();
+   if parts.len()!=2||parts.iter().any(|x|*x<=0.0||*x>10.0){v.warnings.push(format!("suspicious PixelSpacing '{sp}' - verify before mm measurements"));}}
+ if d.rows()==0||d.cols()==0{v.errors.push("missing Rows/Columns".into());}
+ if d.get(0x7FE0,0x0010).is_none() && !sop.contains("78."){v.warnings.push("no PixelData (measurements-only object?)".into());}
+ if d.frames()>1{v.warnings.push(format!("{} frames - v1 exports frame 1; use batch/longitudinal for series",d.frames()));}
+ v
+}
+pub fn laterality_label(d:&Dicom)->&'static str{match d.text(0x0020,0x0062).trim(){"R"=>"OD (right)","L"=>"OS (left)","B"=>"both",_=>"unknown"}}
+/// Pair OD/OS from a set: returns (od_indices, os_indices, unknown)
+pub fn pair_od_os(ds:&[Dicom])->(Vec<usize>,Vec<usize>,Vec<usize>){
+ let(mut r,mut l,mut u)=(vec![],vec![],vec![]);
+ for(i,d)in ds.iter().enumerate(){match d.text(0x0020,0x0062).trim(){"R"=>r.push(i),"L"=>l.push(i),_=>u.push(i)}}
+ (r,l,u)}
+/// Longitudinal order indices by StudyDate+time, undated last (never invent dates).
+pub fn longitudinal_order(ds:&[Dicom])->Vec<usize>{
+ let mut idx:Vec<usize>=(0..ds.len()).collect();
+ idx.sort_by_key(|&i|{let d=&ds[i];let date=d.text(0x0008,0x0020);
+   if date.is_empty(){"99999999".to_string()}else{format!("{}{}",date,d.text(0x0008,0x0030))}});
+ idx}
+#[derive(Debug,Clone)]
+pub struct Annotation{pub x:f64,pub y:f64,pub label:String}
+pub fn annotations_json(anns:&[Annotation],spacing_mm:Option<(f64,f64)>)->String{
+ let mut s=String::from("{\"annotations\":[");
+ for(i,a)in anns.iter().enumerate(){if i>0{s.push(',');}
+  s.push_str(&format!("{{\"x_px\":{},\"y_px\":{},\"label\":{:?}}}",a.x,a.y,a.label));}
+ s.push_str("],\"spacing_mm\":");
+ match spacing_mm{Some((r,c))=>s.push_str(&format!("[{r},{c}]")),None=>s.push_str("null")}
+ s.push_str(",\"note\":\"manual user annotations only; no diagnosis\"}\n");s}
+pub fn spacing_mm(d:&Dicom)->Option<(f64,f64)>{
+ let sp=d.text(0x0028,0x0030);let p:Vec<f64>=sp.split('\\').filter_map(|x|x.trim().parse().ok()).collect();
+ if p.len()==2&&p.iter().all(|x|*x>0.0&&*x<=10.0){Some((p[0],p[1]))}else{None}}
+/// Distance between two pixel points: mm only if spacing present+valid.
+pub fn measure_distance(d:&Dicom,a:(f64,f64),b:(f64,f64))->(f64,Option<f64>){
+ let dx=b.0-a.0;let dy=b.1-a.1;let px=(dx*dx+dy*dy).sqrt();
+ let mm=spacing_mm(d).map(|(r,c)|((dx*c).powi(2)+(dy*r).powi(2)).sqrt());
+ (px,mm)}
+pub const REGULATORY_NOTICE:&str="Vitrea is a viewer/converter for research, teaching, migration and record portability. No diagnosis, screening or treatment claim. Not a medical device. Verify anonymisation and measurements against your own policy and source data.";

@@ -11,3 +11,11 @@
 #[test] fn rejects_non_dicom(){assert!(vitrea_core::parse(b"hello world hello").is_err());}
 #[test] fn metadata_exports(){let d=vitrea_core::parse(&vitrea_core::synthetic_oct(16,16)).unwrap();
  assert!(d.metadata_json().contains("Modality"));assert!(d.metadata_csv().contains("PixelSpacing")||d.metadata_csv().contains("Modality"));}
+#[test] fn strict_validation(){let d=vitrea_core::parse(&vitrea_core::synthetic_oct(16,16)).unwrap();
+ let v=vitrea_core::validate(&d,true);assert!(v.errors.is_empty(),"{:?}",v.errors);
+ assert!(v.warnings.iter().any(|w|w.contains("PixelSpacing")));}
+#[test] fn od_os_and_longitudinal(){let d=vitrea_core::parse(&vitrea_core::synthetic_oct(8,8)).unwrap();
+ let (r,l,u)=vitrea_core::pair_od_os(&[d.clone()]);assert_eq!((r.len(),l.len(),u.len()),(1,0,0));
+ assert_eq!(vitrea_core::longitudinal_order(&[d]),vec![0]);}
+#[test] fn measure_no_spacing_no_mm(){let d=vitrea_core::parse(&vitrea_core::synthetic_oct(8,8)).unwrap();
+ let (px,mm)=vitrea_core::measure_distance(&d,(0.0,0.0),(3.0,4.0));assert_eq!(px,5.0);assert!(mm.is_none());}

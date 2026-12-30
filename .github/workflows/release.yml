@@ -44,13 +44,13 @@ jobs:
           mkdir -p dist
           cp target/release/vitrea dist/vitrea-linux-x86_64
           cp gui/target/release/vitrea-gui dist/vitrea-gui-linux-x86_64
-          cp app/build/outputs/apk/release/*.apk dist/vitrea-1.0.0.apk
+          cp app/build/outputs/apk/release/*.apk dist/vitrea-1.1.0.apk
           mkdir -p deb/DEBIAN deb/usr/bin deb/usr/share/applications
           cp target/release/vitrea deb/usr/bin/vitrea
           cp gui/target/release/vitrea-gui deb/usr/bin/vitrea-gui
-          printf 'Package: vitrea\nVersion: 1.0.0\nSection: science\nPriority: optional\nArchitecture: amd64\nMaintainer: Americo Simoes <amexsimoes@gmail.com>\nDescription: Vitrea vendor-neutral ophthalmic DICOM viewer/converter (no diagnosis)\n' > deb/DEBIAN/control
+          printf 'Package: vitrea\nVersion: 1.1.0\nSection: science\nPriority: optional\nArchitecture: amd64\nMaintainer: Americo Simoes <amexsimoes@gmail.com>\nDescription: Vitrea vendor-neutral ophthalmic DICOM viewer/converter (no diagnosis)\n' > deb/DEBIAN/control
           printf '[Desktop Entry]\nType=Application\nName=Vitrea\nExec=vitrea-gui\nCategories=Science;\n' > deb/usr/share/applications/vitrea.desktop
-          dpkg-deb --build deb dist/vitrea_1.0.0_amd64.deb
+          dpkg-deb --build deb dist/vitrea_1.1.0_amd64.deb
           cp README.md LICENSE dist/
           sha256sum dist/* | tee dist/SHA256SUMS.txt
           ls -lh dist/
@@ -62,7 +62,7 @@ jobs:
         with:
           files: dist/*
           body: |
-            Vitrea 1.0.0 - vendor-neutral ophthalmic eye-data viewer/converter.
+            Vitrea 1.1.0 - vendor-neutral ophthalmic eye-data viewer/converter.
             DICOM OCT/fundus view, metadata JSON/CSV, anonymise, batch PNG/JSON/DICOM export. Rust GUI + CLI + Android, fully offline.
             No diagnosis - not a medical device. Uncompressed DICOM only in v1; proprietary vendor formats not supported.
             US$99 personal / US$499 clinic-research one-time on Payhip. No refunds. Support amexsimoes@gmail.com
